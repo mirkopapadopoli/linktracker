@@ -1,9 +1,10 @@
 import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom'
-import { BarChart2, Link2, Activity, AlertTriangle } from 'lucide-react'
+import { BarChart2, Link2, Activity, AlertTriangle, TrendingUp } from 'lucide-react'
 import Dashboard from './pages/Dashboard'
 import Links from './pages/Links'
 import QueuePage from './pages/QueuePage'
 import ErrorLogs from './pages/ErrorLogs'
+import Analytics from './pages/Analytics'
 import { useWebSocket } from './hooks/useWebSocket'
 import { LoginGate } from './components/LoginGate'
 
@@ -17,6 +18,7 @@ function Layout({ children, wsConnected }: { children: React.ReactNode; wsConnec
         </div>
         <NavItem to="/" icon={<BarChart2 size={16} />} label="Dashboard" />
         <NavItem to="/links" icon={<Link2 size={16} />} label="Links" />
+        <NavItem to="/analytics" icon={<TrendingUp size={16} />} label="Analytics" />
         <NavItem to="/queue" icon={<Activity size={16} />} label="Queue" />
         <NavItem to="/error-logs" icon={<AlertTriangle size={16} />} label="Error Logs" />
         <div className="mt-auto px-3 flex items-center gap-2">
@@ -60,6 +62,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/links" element={<Links />} />
+            <Route path="/analytics" element={<Analytics />} />
             <Route path="/queue" element={<QueuePage />} />
             <Route path="/error-logs" element={<ErrorLogs />} />
           </Routes>

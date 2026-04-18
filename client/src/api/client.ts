@@ -190,6 +190,20 @@ export function useErrorLogs(filters: ErrorLogsFilters) {
   })
 }
 
+export interface AnalyticsData {
+  daily: { date: string; success: number; failed: number }[]
+  hourly: { hour: number; count: number }[]
+  links: { id: string; url: string; totalTarget: number; totalSent: number }[]
+}
+
+export function useAnalytics(days: number) {
+  return useQuery<{ data: AnalyticsData }>({
+    queryKey: ['analytics', days],
+    queryFn: () => request(`/analytics?days=${days}`),
+    refetchInterval: 60_000,
+  })
+}
+
 export function useQueueAction() {
   const qc = useQueryClient()
   return useMutation({

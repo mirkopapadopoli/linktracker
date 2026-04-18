@@ -9,6 +9,7 @@ import { linksRoutes } from './routes/links'
 import { statsRoutes } from './routes/stats'
 import { queueRoutes } from './routes/queue'
 import { errorLogsRoutes } from './routes/error-logs'
+import { analyticsRoutes } from './routes/analytics'
 import authPlugin from './plugins/auth'
 
 export interface BuildAppOptions {
@@ -52,6 +53,7 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
   await app.register(statsRoutes)
   await app.register(queueRoutes)
   await app.register(errorLogsRoutes)
+  await app.register(analyticsRoutes)
 
   return app
 }
