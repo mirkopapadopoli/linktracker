@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Link {
+  id          String      @id @default(cuid())
+  url         String
+  targetDaily Int         @default(100)
+  totalTarget Int         @default(0)
+  schedule    Json?       // { days: number[], hours: number[] } — null = use global env defaults
+  active      Boolean     @default(true)
+  blocked     Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  logs        ClickLog[]
+  events      LinkEvent[]
+
+  @@map("links")
+}
+
+model ClickLog {
+  id           String   @id @default(cuid())
+  linkId       String
+  link         Link     @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  timestamp    DateTime @default(now())
+  ipUsed       String?
+  userAgentUsed String?
+  referrer     String?
+  success      Boolean  @default(false)
+  errorMessage String?
+  durationMs   Int?
+
+  @@index([linkId])
+  @@index([timestamp])
+  @@map("click_logs")
+}
+
+model LinkEvent {
+  id        String   @id @default(cuid())
+  linkId    String
+  link      Link     @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  event     String   // 'started' | 'paused' | 'completed' | 'blocked' | 'unblocked'
+  timestamp DateTime @default(now())
+  note      String?
+
+  @@index([linkId])
+  @@index([timestamp])
+  @@map("link_events")
+}

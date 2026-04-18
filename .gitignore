@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+server/dist/
+client/dist/
+
+# Environment files — NEVER commit
+.env
+.env.*
+*.env
+*.env.*
+
+# Logs
+server/logs/
+*.log
+npm-debug.log*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Claude Code local config
+.claude/settings.json
+
+# Screenshots / media
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.mov
+*.mp4
