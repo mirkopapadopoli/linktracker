@@ -69,6 +69,10 @@ export async function scheduleDripForLink(linkId: string): Promise<number> {
     remaining = Math.min(remaining, link.totalTarget - totalSent)
   }
 
+  // Subtract jobs already queued — prevents double-scheduling on restart or manual trigger
+  const alreadyQueued = (await getQueuedCountsPerLink())[linkId] ?? 0
+  remaining = Math.max(0, remaining - alreadyQueued)
+
   if (remaining <= 0) return 0
 
   const slots = calculateDripSlots(remaining)

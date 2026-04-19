@@ -192,14 +192,25 @@ export function useErrorLogs(filters: ErrorLogsFilters) {
 
 export interface AnalyticsData {
   daily: { date: string; success: number; failed: number }[]
-  hourly: { hour: number; count: number }[]
+  hourly: { hour: number; label: string; count: number }[]
   links: { id: string; url: string; totalTarget: number; totalSent: number }[]
 }
 
-export function useAnalytics(days: number) {
+export interface AnalyticsFilters {
+  days: number
+  hourlyDays: number
+  linkId?: string
+}
+
+export function useAnalytics(filters: AnalyticsFilters) {
+  const params = new URLSearchParams({
+    days: String(filters.days),
+    hourlyDays: String(filters.hourlyDays),
+    ...(filters.linkId ? { linkId: filters.linkId } : {}),
+  })
   return useQuery<{ data: AnalyticsData }>({
-    queryKey: ['analytics', days],
-    queryFn: () => request(`/analytics?days=${days}`),
+    queryKey: ['analytics', filters],
+    queryFn: () => request(`/analytics?${params.toString()}`),
     refetchInterval: 60_000,
   })
 }
