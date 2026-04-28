@@ -9,8 +9,9 @@ const querySchema = z.object({
   linkId:     z.string().optional(),
 })
 
-interface DailyRow  { date: Date;   success: bigint; failed: bigint }
-interface HourlyRow { hour: bigint; count: bigint }
+interface DailyRow    { date: Date;   success: bigint; failed: bigint }
+interface HourlyRow   { hour: bigint; count: bigint }
+interface LinkProgRow { id: string; url: string; total_target: number; success_count: bigint; failed_count: bigint }
 
 export async function analyticsRoutes(app: FastifyInstance) {
   app.get<{ Querystring: { days?: string; hourlyDays?: string; linkId?: string } }>(
@@ -53,15 +54,18 @@ export async function analyticsRoutes(app: FastifyInstance) {
           ORDER BY hour ASC
         `,
 
-        prisma.link.findMany({
-          select: {
-            id: true,
-            url: true,
-            totalTarget: true,
-            _count: { select: { logs: true } },
-          },
-          orderBy: { createdAt: 'desc' },
-        }),
+        prisma.$queryRaw<LinkProgRow[]>`
+          SELECT
+            l.id,
+            l.url,
+            l.total_target,
+            COUNT(cl.id) FILTER (WHERE cl.success = true)  AS success_count,
+            COUNT(cl.id) FILTER (WHERE cl.success = false) AS failed_count
+          FROM links l
+          LEFT JOIN click_logs cl ON cl.link_id = l.id
+          GROUP BY l.id, l.url, l.total_target
+          ORDER BY l.created_at DESC
+        `,
       ])
 
       // Fill missing days with zeros
@@ -92,8 +96,9 @@ export async function analyticsRoutes(app: FastifyInstance) {
       const linkProgress = links.map((l) => ({
         id: l.id,
         url: l.url,
-        totalTarget: l.totalTarget,
-        totalSent: l._count.logs,
+        totalTarget: Number(l.total_target),
+        totalSent: Number(l.success_count),
+        totalFailed: Number(l.failed_count),
       }))
 
       return reply.send({ data: { daily, hourly, links: linkProgress } })

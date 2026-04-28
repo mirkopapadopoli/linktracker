@@ -206,17 +206,21 @@ function HourlyChart({ data, periodDays }: {
 
 // ── Link progress chart ─────────────────────────────────────────────────────
 
+const FAIL_RED = '#ef4444'
+
 function LinkProgressChart({ data }: {
-  data: { id: string; url: string; totalTarget: number; totalSent: number }[]
+  data: { id: string; url: string; totalTarget: number; totalSent: number; totalFailed: number }[]
 }) {
   const withTarget = data.filter((l) => l.totalTarget > 0)
   const unlimited  = data.filter((l) => l.totalTarget === 0)
 
   const chartData = withTarget.map((l) => {
+    const failed = l.totalFailed ?? 0
     const pct = Math.min(100, Math.round((l.totalSent / l.totalTarget) * 100))
     return {
       name: (() => { try { return new URL(l.url).hostname.replace('www.', '').slice(0, 28) } catch { return l.url.slice(0, 28) } })(),
-      sent: l.totalSent,
+      success: l.totalSent,
+      failed,
       remaining: Math.max(0, l.totalTarget - l.totalSent),
       pct,
     }
@@ -248,11 +252,20 @@ function LinkProgressChart({ data }: {
               {...TOOLTIP_STYLE}
               formatter={(v: number, name: string) => [
                 v.toLocaleString(),
-                name === 'sent' ? 'Inviati' : 'Rimanenti',
+                name === 'success' ? 'Successi' : name === 'failed' ? 'Falliti' : 'Rimanenti',
               ]}
             />
-            <Bar dataKey="sent"      name="sent"      stackId="a" fill={EMERALD} radius={[0, 0, 0, 0]} label={{ position: 'right', fill: '#71717a', fontSize: 11, formatter: (_: unknown, entry: { pct?: number }) => entry?.pct !== undefined ? `${entry.pct}%` : '' }} />
-            <Bar dataKey="remaining" name="remaining" stackId="a" fill={ZINC}    radius={[4, 4, 4, 4]} />
+            <Legend
+              wrapperStyle={{ fontSize: 11, paddingTop: 8 }}
+              formatter={(value) => (
+                <span style={{ color: value === 'success' ? EMERALD : value === 'failed' ? FAIL_RED : '#52525b' }}>
+                  {value === 'success' ? 'Successi' : value === 'failed' ? 'Falliti' : 'Rimanenti'}
+                </span>
+              )}
+            />
+            <Bar dataKey="success"   name="success"   stackId="a" fill={EMERALD}  radius={[0, 0, 0, 0]} label={{ position: 'right', fill: '#71717a', fontSize: 11, formatter: (_: unknown, entry: { pct?: number }) => entry?.pct !== undefined ? `${entry.pct}%` : '' }} />
+            <Bar dataKey="failed"    name="failed"    stackId="a" fill={FAIL_RED}  radius={[0, 0, 0, 0]} />
+            <Bar dataKey="remaining" name="remaining" stackId="a" fill={ZINC}      radius={[4, 4, 4, 4]} />
           </BarChart>
         </ResponsiveContainer>
       )}
@@ -266,7 +279,7 @@ function LinkProgressChart({ data }: {
               try { host = new URL(l.url).hostname.replace('www.', '') } catch { /* */ }
               return (
                 <span key={l.id} className="text-xs bg-zinc-800 text-zinc-400 px-2.5 py-1 rounded-md">
-                  {host} — {l.totalSent.toLocaleString()} click
+                  {host} — {l.totalSent.toLocaleString()} ✓ · {l.totalFailed.toLocaleString()} ✗
                 </span>
               )
             })}

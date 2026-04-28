@@ -112,7 +112,7 @@ export async function getQueuedCountsPerLink(): Promise<Record<string, number>> 
   }
 
   const queue = getClickQueue()
-  const jobs = await queue.getJobs(['delayed', 'waiting'])
+  const jobs = await queue.getJobs(['delayed', 'waiting', 'active'])
   const counts: Record<string, number> = {}
   for (const job of jobs) {
     const { linkId } = job.data as ClickJobData
@@ -122,6 +122,7 @@ export async function getQueuedCountsPerLink(): Promise<Record<string, number>> 
   _countsCache = { data: counts, expiresAt: now + 5000 }
   return counts
 }
+
 
 /**
  * Cancels all delayed/waiting jobs for a specific link.

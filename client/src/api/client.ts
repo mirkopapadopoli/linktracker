@@ -193,7 +193,7 @@ export function useErrorLogs(filters: ErrorLogsFilters) {
 export interface AnalyticsData {
   daily: { date: string; success: number; failed: number }[]
   hourly: { hour: number; label: string; count: number }[]
-  links: { id: string; url: string; totalTarget: number; totalSent: number }[]
+  links: { id: string; url: string; totalTarget: number; totalSent: number; totalFailed: number }[]
 }
 
 export interface AnalyticsFilters {

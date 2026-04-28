@@ -3,7 +3,7 @@ import type { FastifyBaseLogger } from 'fastify'
 import { env } from '../config/env'
 import { prisma } from '../utils/prisma'
 import { executeClick } from '../automation/click-executor'
-import { CLICK_QUEUE_NAME, type ClickJobData } from './click.producer'
+import { CLICK_QUEUE_NAME, type ClickJobData, cancelJobsForLink } from './click.producer'
 import { logFailedClick } from '../utils/error-file-logger'
 import { createCompletionEventOnce } from '../utils/link-events'
 
@@ -26,6 +26,13 @@ export function startClickWorker(
       const link = await prisma.link.findUnique({ where: { id: linkId } })
       if (!link || !link.active) {
         return { skipped: true, reason: 'Link inactive' }
+      }
+
+      if (link.totalTarget > 0) {
+        const totalSentCheck = await prisma.clickLog.count({ where: { linkId, success: true } })
+        if (totalSentCheck >= link.totalTarget) {
+          return { skipped: true, reason: 'Total target reached' }
+        }
       }
 
       const result = await executeClick({ url, linkId })
@@ -55,6 +62,8 @@ export function startClickWorker(
         })
         if (totalSent >= link.totalTarget) {
           createCompletionEventOnce(linkId, totalSent).catch(() => {})
+          await prisma.link.update({ where: { id: linkId }, data: { active: false } })
+          cancelJobsForLink(linkId).catch(() => {})
         }
       }
 
