@@ -22,7 +22,7 @@ import { env } from './config/env'
 import { prisma } from './utils/prisma'
 import { redis } from './utils/redis'
 import { startClickWorker } from './queue/click.worker'
-import { scheduleDripForAllLinks } from './queue/click.producer'
+import { scheduleDripForAllLinks, scheduleMidnightDripForAllLinks } from './queue/click.producer'
 import { buildApp } from './app'
 
 type WsSocket = import('@fastify/websocket').WebSocket
@@ -55,9 +55,9 @@ async function main() {
 
   // Midnight cron: reschedule drip for all active links (respects totalTarget)
   cron.schedule('0 0 * * *', async () => {
-    app.log.info('[Cron] Midnight — rescheduling drip for all active links')
-    await scheduleDripForAllLinks()
-  })
+    app.log.info('[Cron] Midnight Rome — cancelling stale jobs, rescheduling with carryover')
+    await scheduleMidnightDripForAllLinks()
+  }, { timezone: 'Europe/Rome' })
 
   // Graceful shutdown
   const shutdown = async () => {
