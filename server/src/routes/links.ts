@@ -1,17 +1,20 @@
 import { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { prisma } from '../utils/prisma'
-import { getQueuedCountsPerLink } from '../queue/click.producer'
-import { createLinkEvent } from '../utils/link-events'
+import { getQueuedCountsPerLink, cancelJobsForLink } from '../queue/click.producer'
+import { createLinkEvent, createCompletionEventOnce } from '../utils/link-events'
+import { romeStartOfDay } from '../utils/date'
 
 const createLinkBody = z.object({
   url: z.string().url(),
+  name: z.string().max(200).optional(),
   targetDaily: z.number().int().min(1).max(100000).default(100),
   totalTarget: z.number().int().min(0).max(10000000).default(0),
 })
 
 const updateLinkBody = z.object({
   url: z.string().url().optional(),
+  name: z.string().max(200).optional(),
   targetDaily: z.number().int().min(1).max(100000).optional(),
   totalTarget: z.number().int().min(0).max(10000000).optional(),
   active: z.boolean().optional(),
@@ -28,7 +31,7 @@ export async function linksRoutes(app: FastifyInstance) {
           _count: { select: { logs: true } },
           logs: {
             where: {
-              timestamp: { gte: new Date(new Date().setHours(0, 0, 0, 0)) },
+              timestamp: { gte: romeStartOfDay() },
               success: true,
             },
             select: { id: true },
@@ -41,6 +44,7 @@ export async function linksRoutes(app: FastifyInstance) {
     const data = links.map((link) => ({
       id: link.id,
       url: link.url,
+      name: link.name,
       targetDaily: link.targetDaily,
       totalTarget: link.totalTarget,
       active: link.active,
@@ -65,7 +69,7 @@ export async function linksRoutes(app: FastifyInstance) {
       where: {
         linkId: link.id,
         success: true,
-        timestamp: { gte: new Date(new Date().setHours(0, 0, 0, 0)) },
+        timestamp: { gte: romeStartOfDay() },
       },
     })
     const totalSent = await prisma.clickLog.count({
@@ -99,6 +103,17 @@ export async function linksRoutes(app: FastifyInstance) {
     }
     if (body.blocked !== undefined && body.blocked !== previous.blocked) {
       await createLinkEvent(link.id, body.blocked ? 'blocked' : 'unblocked')
+    }
+
+    // If totalTarget was changed and the link is now complete, stop it
+    if (link.totalTarget > 0) {
+      const totalSent = await prisma.clickLog.count({ where: { linkId: link.id, success: true } })
+      if (totalSent >= link.totalTarget && link.active) {
+        await prisma.link.update({ where: { id: link.id }, data: { active: false } })
+        await createCompletionEventOnce(link.id, totalSent)
+        cancelJobsForLink(link.id).catch((err) => app.log.error({ err }, '[links] cancelJobsForLink failed on PUT'))
+        return reply.send({ data: { ...link, active: false } })
+      }
     }
 
     return reply.send({ data: link })

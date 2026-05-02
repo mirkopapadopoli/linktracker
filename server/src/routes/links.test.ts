@@ -16,6 +16,10 @@ vi.mock('../utils/prisma', () => ({
       findMany: vi.fn(),
       count: vi.fn().mockResolvedValue(0),
     },
+    linkEvent: {
+      create: vi.fn().mockResolvedValue({}),
+      findFirst: vi.fn().mockResolvedValue(null),
+    },
   },
 }))
 
@@ -192,6 +196,7 @@ describe('POST /api/links', () => {
 describe('PUT /api/links/:id', () => {
   it('updates URL successfully', async () => {
     const updated = { ...sampleLink, url: 'https://new-url.com', _count: undefined, logs: undefined }
+    vi.mocked(prisma.link.findUnique).mockResolvedValue(sampleLink as any)
     vi.mocked(prisma.link.update).mockResolvedValue(updated as any)
 
     const res = await app.inject({
@@ -206,6 +211,7 @@ describe('PUT /api/links/:id', () => {
 
   it('toggles active to false', async () => {
     const updated = { ...sampleLink, active: false, _count: undefined, logs: undefined }
+    vi.mocked(prisma.link.findUnique).mockResolvedValue(sampleLink as any)
     vi.mocked(prisma.link.update).mockResolvedValue(updated as any)
 
     const res = await app.inject({
@@ -220,6 +226,7 @@ describe('PUT /api/links/:id', () => {
 
   it('toggles active to true', async () => {
     const updated = { ...sampleLink, active: true, _count: undefined, logs: undefined }
+    vi.mocked(prisma.link.findUnique).mockResolvedValue(sampleLink as any)
     vi.mocked(prisma.link.update).mockResolvedValue(updated as any)
 
     const res = await app.inject({

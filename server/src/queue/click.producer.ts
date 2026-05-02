@@ -112,7 +112,7 @@ export async function scheduleMidnightDripForLink(linkId: string): Promise<numbe
   await cancelJobsForLink(linkId)
 
   const today     = romeStartOfDay()
-  const yesterday = new Date(today.getTime() - 86_400_000)
+  const yesterday = romeStartOfDay(new Date(today.getTime() - 86_400_000))
 
   const sentToday = await prisma.clickLog.count({
     where: { linkId, success: true, timestamp: { gte: today } },
@@ -130,6 +130,7 @@ export async function scheduleMidnightDripForLink(linkId: string): Promise<numbe
   const yesterdayJittered = applyDailyJitter(link.targetDaily, link.id, yesterday)
   const carryover = Math.max(0, yesterdayJittered - sentYesterday)
 
+  // At midnight sentToday is always 0 — jitter is always applied fresh
   const effectiveDaily = applyDailyJitter(link.targetDaily, link.id)
   let remaining = remainingClicksForToday(effectiveDaily, sentToday) + carryover
 
