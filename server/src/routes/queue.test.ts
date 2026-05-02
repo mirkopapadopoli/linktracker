@@ -2,6 +2,13 @@ import { describe, it, expect, beforeAll, afterAll, vi, beforeEach } from 'vites
 import type { FastifyInstance } from 'fastify'
 import { createTestApp, authHeader } from '../test/helpers'
 
+// ── Env vars required by env.ts ───────────────────────────────────────────────
+process.env.AIRPROXY_ROTATE_URL = 'http://localhost:9999/rotate'
+process.env.AIRPROXY_HOST = 'localhost'
+process.env.AIRPROXY_PORT = '8080'
+process.env.AIRPROXY_USERNAME = 'user'
+process.env.AIRPROXY_PASSWORD = 'pass'
+
 // ── Mock Prisma (required by app) ─────────────────────────────────────────────
 vi.mock('../utils/prisma', () => ({
   prisma: {
@@ -15,6 +22,10 @@ vi.mock('../utils/prisma', () => ({
     clickLog: {
       findMany: vi.fn().mockResolvedValue([]),
       count: vi.fn().mockResolvedValue(0),
+    },
+    linkEvent: {
+      create: vi.fn().mockResolvedValue({}),
+      findFirst: vi.fn().mockResolvedValue(null),
     },
   },
 }))

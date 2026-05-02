@@ -5,6 +5,10 @@ process.env.DASHBOARD_SECRET = 'a'.repeat(32)
 process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test'
 process.env.REDIS_URL = 'redis://localhost:6379'
 process.env.AIRPROXY_ROTATE_URL = 'http://localhost:9999/rotate'
+process.env.AIRPROXY_HOST = 'localhost'
+process.env.AIRPROXY_PORT = '8080'
+process.env.AIRPROXY_USERNAME = 'user'
+process.env.AIRPROXY_PASSWORD = 'pass'
 process.env.ACTIVE_HOURS_START = '8'
 process.env.ACTIVE_HOURS_END = '22'
 
@@ -65,17 +69,19 @@ describe('calculateDripSlots', () => {
   })
 
   it('when within active window: slots are scheduled within today window', () => {
-    const now = new Date()
-    const hour = now.getHours()
-    // Only assert within active hours (8–22)
-    if (hour >= 8 && hour < 22) {
-      const slots = calculateDripSlots(5)
-      expect(slots.length).toBe(5)
-      const endOfWindow = new Date()
-      endOfWindow.setHours(22, 0, 0, 0)
-      for (const slot of slots) {
-        expect(slot.scheduledAt.getTime()).toBeLessThanOrEqual(endOfWindow.getTime())
-      }
+    vi.useFakeTimers()
+    // Set current time to 10:00 UTC = 12:00 Rome (safely within window)
+    vi.setSystemTime(new Date('2026-05-01T10:00:00Z'))
+
+    const slots = calculateDripSlots(5)
+    expect(slots.length).toBe(5)
+
+    // Rome active end 22:00 = 20:00 UTC (UTC+2 in May)
+    const romeActiveEnd = new Date('2026-05-01T20:00:00Z')
+    for (const slot of slots) {
+      expect(slot.scheduledAt.getTime()).toBeLessThanOrEqual(romeActiveEnd.getTime())
     }
+
+    vi.useRealTimers()
   })
 })
