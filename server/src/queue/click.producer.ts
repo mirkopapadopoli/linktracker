@@ -2,6 +2,7 @@ import { Queue } from 'bullmq'
 import { env } from '../config/env'
 import { prisma } from '../utils/prisma'
 import { calculateDripSlots, remainingClicksForToday, applyDailyJitter } from '../services/drip.service'
+import { romeStartOfDay } from '../utils/date'
 
 export const CLICK_QUEUE_NAME = 'click-execution'
 
@@ -46,7 +47,7 @@ export async function scheduleDripForLink(linkId: string): Promise<number> {
   const link = await prisma.link.findUnique({ where: { id: linkId } })
   if (!link || !link.active) return 0
 
-  const today = new Date(new Date().setHours(0, 0, 0, 0))
+  const today = romeStartOfDay()
   const sentToday = await prisma.clickLog.count({
     where: { linkId, success: true, timestamp: { gte: today } },
   })
@@ -96,6 +97,69 @@ export async function scheduleDripForAllLinks(): Promise<void> {
   const links = await prisma.link.findMany({ where: { active: true } })
   for (const link of links) {
     await scheduleDripForLink(link.id)
+  }
+}
+
+/**
+ * Midnight-only variant: cancels stale yesterday jobs, computes carryover,
+ * schedules today's quota + missed clicks from yesterday.
+ */
+export async function scheduleMidnightDripForLink(linkId: string): Promise<number> {
+  const link = await prisma.link.findUnique({ where: { id: linkId } })
+  if (!link || !link.active) return 0
+
+  // Cancel stale jobs from yesterday's window before rescheduling
+  await cancelJobsForLink(linkId)
+
+  const today     = romeStartOfDay()
+  const yesterday = new Date(today.getTime() - 86_400_000)
+
+  const sentToday = await prisma.clickLog.count({
+    where: { linkId, success: true, timestamp: { gte: today } },
+  })
+  const sentYesterday = await prisma.clickLog.count({
+    where: { linkId, success: true, timestamp: { gte: yesterday, lt: today } },
+  })
+  const totalSent = await prisma.clickLog.count({
+    where: { linkId, success: true },
+  })
+
+  if (link.totalTarget > 0 && totalSent >= link.totalTarget) return 0
+
+  // Re-derive yesterday's jittered target deterministically
+  const yesterdayJittered = applyDailyJitter(link.targetDaily, link.id, yesterday)
+  const carryover = Math.max(0, yesterdayJittered - sentYesterday)
+
+  const effectiveDaily = applyDailyJitter(link.targetDaily, link.id)
+  let remaining = remainingClicksForToday(effectiveDaily, sentToday) + carryover
+
+  if (link.totalTarget > 0) {
+    remaining = Math.min(remaining, link.totalTarget - totalSent)
+  }
+
+  if (remaining <= 0) return 0
+
+  const slots = calculateDripSlots(remaining)
+  const queue = getClickQueue()
+
+  const jobData: ClickJobData = { linkId, url: link.url }
+  const jobs = slots.map((slot, i) => ({
+    name: `click:${linkId}:${Date.now()}:${i}`,
+    data: jobData,
+    opts: { delay: slot.delayMs },
+  }))
+
+  await queue.addBulk(jobs)
+  return jobs.length
+}
+
+/**
+ * Midnight variant for all active links.
+ */
+export async function scheduleMidnightDripForAllLinks(): Promise<void> {
+  const links = await prisma.link.findMany({ where: { active: true } })
+  for (const link of links) {
+    await scheduleMidnightDripForLink(link.id)
   }
 }
 
