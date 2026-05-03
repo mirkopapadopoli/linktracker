@@ -20,7 +20,6 @@ ENV NODE_ENV=production
 COPY --from=builder /app/server/dist ./dist
 COPY --from=builder /app/server/prisma ./prisma
 COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/server/node_modules ./server/node_modules
 
 # Install Chromium for Playwright
 RUN npx playwright install chromium --with-deps

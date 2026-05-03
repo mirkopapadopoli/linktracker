@@ -27,6 +27,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 export interface Link {
   id: string
   url: string
+  name: string | null
   targetDaily: number
   totalTarget: number
   active: boolean
@@ -108,7 +109,7 @@ export function useQueueStatus() {
 export function useCreateLink() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: { url: string; targetDaily: number; totalTarget: number }) =>
+    mutationFn: (data: { url: string; name?: string; targetDaily: number; totalTarget: number }) =>
       request('/links', { method: 'POST', body: JSON.stringify(data) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['links'] }),
   })
@@ -117,7 +118,7 @@ export function useCreateLink() {
 export function useUpdateLink() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, ...data }: { id: string; url?: string; targetDaily?: number; totalTarget?: number; active?: boolean; blocked?: boolean }) =>
+    mutationFn: ({ id, ...data }: { id: string; url?: string; name?: string; targetDaily?: number; totalTarget?: number; active?: boolean; blocked?: boolean }) =>
       request(`/links/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['links'] }),
   })

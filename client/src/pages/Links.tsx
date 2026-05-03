@@ -50,9 +50,10 @@ function LinkModal({
 }: {
   initialLink?: Link
   onClose: () => void
-  onSave: (data: { url: string; targetDaily: number; totalTarget: number }) => Promise<void>
+  onSave: (data: { url: string; name?: string; targetDaily: number; totalTarget: number }) => Promise<void>
 }) {
   const [url, setUrl] = useState(initialLink?.url ?? '')
+  const [name, setName] = useState(initialLink?.name ?? '')
   const [target, setTarget] = useState(initialLink?.targetDaily ?? 100)
   const [totalTarget, setTotalTarget] = useState(initialLink?.totalTarget ?? 0)
   const [error, setError] = useState<string | null>(null)
@@ -62,7 +63,7 @@ function LinkModal({
     setError(null)
     setSaving(true)
     try {
-      await onSave({ url, targetDaily: target, totalTarget })
+      await onSave({ url, name: name.trim() || undefined, targetDaily: target, totalTarget })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
     } finally {
@@ -77,6 +78,17 @@ function LinkModal({
           {initialLink ? 'Edit Link' : 'Add Link'}
         </h2>
         <div className="space-y-4">
+          <div>
+            <label className="block text-sm text-zinc-400 mb-1.5">Nome</label>
+            <input
+              data-testid="modal-name-input"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="es. Campagna Giugno"
+              className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors"
+            />
+          </div>
           <div>
             <label className="block text-sm text-zinc-400 mb-1.5">URL</label>
             <input
@@ -233,7 +245,11 @@ export default function Links() {
   const completedLinks = links.filter(l => l.totalTarget > 0 && l.totalSent >= l.totalTarget)
   const visibleLinks = tab === 'active' ? activeLinks : completedLinks
 
-  const handleSave = async (linkData: { url: string; targetDaily: number; totalTarget: number }) => {
+  const handleSave = async (linkData: { url: string; name?: string; targetDaily: number; totalTarget: number }) => {
+    const isDuplicate = links.some((l) => l.url === linkData.url && l.id !== editingLink?.id)
+    if (isDuplicate) {
+      window.alert(`⚠️ URL duplicato rilevato.\nQuesto link esiste già (attivo o completato). Puoi comunque procedere.`)
+    }
     if (editingLink) {
       await updateLink.mutateAsync({ id: editingLink.id, ...linkData })
     } else {
@@ -342,6 +358,7 @@ export default function Links() {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-xs text-zinc-500 border-b border-zinc-800">
+                <th className="py-3 px-5 text-left font-medium">Nome</th>
                 <th className="py-3 px-5 text-left font-medium">URL</th>
                 <th className="py-3 px-5 text-left font-medium w-56">Progress</th>
                 <th className="py-3 px-5 text-left font-medium">Status</th>
@@ -352,8 +369,17 @@ export default function Links() {
               {visibleLinks.map((link) => (
                 <React.Fragment key={link.id}>
                   <tr data-testid={`link-row-${link.id}`} className="border-t border-zinc-800 hover:bg-zinc-800/30 transition-colors">
-                    <td className="py-3.5 px-5 max-w-[260px]">
-                      <span className="text-zinc-200 text-xs font-mono truncate block" title={link.url}>
+                    <td className="py-3.5 px-5 max-w-[180px]">
+                      {link.name ? (
+                        <span className="text-zinc-200 text-sm font-medium truncate block" title={link.name}>
+                          {link.name}
+                        </span>
+                      ) : (
+                        <span className="text-zinc-600 text-xs italic">—</span>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-5 max-w-[220px]">
+                      <span className="text-zinc-400 text-xs font-mono truncate block" title={link.url}>
                         {link.url}
                       </span>
                     </td>

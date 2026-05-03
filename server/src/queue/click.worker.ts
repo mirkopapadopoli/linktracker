@@ -63,7 +63,7 @@ export function startClickWorker(
         if (totalSent >= link.totalTarget) {
           createCompletionEventOnce(linkId, totalSent).catch(() => {})
           await prisma.link.update({ where: { id: linkId }, data: { active: false } })
-          cancelJobsForLink(linkId).catch(() => {})
+          cancelJobsForLink(linkId).catch((err) => logger.error({ err }, '[Worker] cancelJobsForLink failed'))
         }
       }
 

@@ -29,7 +29,7 @@ export async function analyticsRoutes(app: FastifyInstance) {
 
       // Optional link filter for raw queries
       const linkFilter = linkId
-        ? Prisma.sql`AND link_id = ${linkId}`
+        ? Prisma.sql`AND "linkId" = ${linkId}`
         : Prisma.sql``
 
       const [dailyRows, hourlyRows, links] = await Promise.all([
@@ -58,13 +58,13 @@ export async function analyticsRoutes(app: FastifyInstance) {
           SELECT
             l.id,
             l.url,
-            l.total_target,
+            l."totalTarget",
             COUNT(cl.id) FILTER (WHERE cl.success = true)  AS success_count,
             COUNT(cl.id) FILTER (WHERE cl.success = false) AS failed_count
           FROM links l
-          LEFT JOIN click_logs cl ON cl.link_id = l.id
-          GROUP BY l.id, l.url, l.total_target
-          ORDER BY l.created_at DESC
+          LEFT JOIN click_logs cl ON cl."linkId" = l.id
+          GROUP BY l.id, l.url, l."totalTarget"
+          ORDER BY l."createdAt" DESC
         `,
       ])
 

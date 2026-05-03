@@ -10,6 +10,7 @@ datasource db {
 model Link {
   id          String      @id @default(cuid())
   url         String
+  name        String?
   targetDaily Int         @default(100)
   totalTarget Int         @default(0)
   schedule    Json?       // { days: number[], hours: number[] } — null = use global env defaults
